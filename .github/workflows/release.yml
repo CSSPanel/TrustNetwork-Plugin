@@ -1,0 +1,38 @@
+name: Release
+
+# Tag a commit to cut a release, e.g.:
+#   git tag v1.0.0 && git push origin v1.0.0
+on:
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build
+        run: dotnet build TrustNetwork.csproj -c Release
+
+      - name: Package (ready to drop into game/csgo/)
+        run: |
+          PLUGIN_DIR="package/addons/counterstrikesharp/plugins/TrustNetwork"
+          mkdir -p "$PLUGIN_DIR"
+          cp bin/Release/net10.0/TrustNetwork.dll      "$PLUGIN_DIR/"
+          cp bin/Release/net10.0/TrustNetwork.deps.json "$PLUGIN_DIR/"
+          (cd package && zip -r "../TrustNetwork-${GITHUB_REF_NAME}.zip" addons)
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: TrustNetwork-*.zip
+          generate_release_notes: true
